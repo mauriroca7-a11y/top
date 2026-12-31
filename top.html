@@ -841,7 +841,7 @@ async function makeDisc(im,th,px){const R=px/2,k=px;const cv=document.createElem
   c.fillStyle='#0b0b0c';c.beginPath();c.arc(R,R,R*.05,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.35)';c.lineWidth=Math.max(1,px/500);c.stroke();
   return cv}
 
-function appUrl(){return /^https?:/.test(location.protocol)?location.href.split('#')[0].replace(/^https?:\/\//,'').replace(/\/index\.html$/,''):''}
+function appUrl(){return /^https?:/.test(location.protocol)?location.href.split('#')[0].replace(/^https?:\/\//,'').replace(/\/index\.html$/,''):'mauriroca7-a11y.github.io/top/top.html'}
 async function drawInvite(cv,t,scale){
   const W=1080,H=1920,P=80,th=THEMES[t.theme]||THEMES.neon;
   cv.width=W*scale;cv.height=H*scale;const c=cv.getContext('2d');c.setTransform(scale,0,0,scale,0,0);c.textAlign='left';
