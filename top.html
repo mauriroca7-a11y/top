@@ -140,6 +140,7 @@ textarea.in{resize:vertical;min-height:64px;font-family:inherit}
 #story{position:fixed;inset:0;z-index:30;background:#000;display:none;align-items:center;justify-content:center}
 #story.on{display:flex}
 #simg{max-width:100%;max-height:100%;object-fit:contain}
+#slink{position:absolute;z-index:2;display:none;border-radius:20px}
 #sdisc{position:absolute;z-index:1;pointer-events:none;display:none;border-radius:50%;animation:spin 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 #simg.zin{animation:zin .6s cubic-bezier(.2,1.2,.4,1)}
 @keyframes zin{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
@@ -279,7 +280,7 @@ textarea.in{resize:vertical;min-height:64px;font-family:inherit}
   </div>
 </section>
 
-<div id="story"><div id="segs"></div><button id="storyClose">✕</button><img id="simg" alt=""><canvas id="sdisc"></canvas><div id="sctl"><button id="sPause">⏸</button><button id="sDl">⬇ Descargar</button><button id="sSh">↗ Compartir</button><button id="sRe" style="display:none">↻</button></div></div>
+<div id="story"><div id="segs"></div><button id="storyClose">✕</button><img id="simg" alt=""><canvas id="sdisc"></canvas><a id="slink" target="_blank" rel="noopener"></a><div id="sctl"><button id="sPause">⏸</button><button id="sDl">⬇ Descargar</button><button id="sSh">↗ Compartir</button><button id="sRe" style="display:none">↻</button></div></div>
 
 <div class="ov" id="srch"><div class="mbox" style="text-align:left;max-height:88vh;display:flex;flex-direction:column">
   <div style="font-weight:800;margin-bottom:4px">🔎 Buscar canción</div>
@@ -293,7 +294,7 @@ textarea.in{resize:vertical;min-height:64px;font-family:inherit}
   <div id="vtitle" style="font-weight:800;margin-bottom:6px">Creando tu video…</div>
   <div id="vprog"><div class="pbar"><i id="vbar"></i></div><div style="font-size:13px;color:var(--muted)"><b id="vpct">0%</b> · No salgas de la app ni apagues la pantalla</div></div>
   <video id="vplay" controls playsinline style="display:none;margin-top:8px"></video>
-  <div class="acts" id="vacts" style="display:none"><button class="btn main" id="vdl">⬇ Descargar video</button><button class="btn ghost" id="vsh">↗ Compartir</button></div>
+  <div class="acts" id="vacts" style="display:none"><button class="btn main" id="vdl">⬇ Descargar video</button><button class="btn ghost" id="vsh">↗ Compartir</button><button class="btn ghost" id="vcl">🔗 Copiar enlace</button></div>
   <p class="note" id="vnote" style="display:none"></p>
   <button class="btn ghost full" id="vclose" style="margin-top:10px">Cancelar</button>
 </div></div>
@@ -864,7 +865,7 @@ function buildTopTL(t){const sec=t.sec||8,sl=[];
   t.items.map((it,i)=>i).filter(i=>{const it=t.items[i];return it.name||it.img||hasA(it)||ytId(it.yt)}).reverse().forEach(i=>{const it=t.items[i];
     sl.push({draw:(cv,sc,o)=>drawTopItem(cv,t,i,sc,o),disc:hasA(it)?{cx:540,cy:880,D:720,get:async px=>{const im=it.img?await getImg(it.img).catch(()=>null):null;return makeDisc(im,THEMES[t.theme]||THEMES.neon,px)}}:null,audio:hasA(it)?audioOf(it,sec):null,yt:ytId(it.yt)?{id:ytId(it.yt),start:it.ytStart||0}:null,name:'puesto-'+(i+1)})});
   sl.push({draw:(cv,sc)=>drawPoster(cv,{...t,format:'story'},sc),name:'resumen'});
-  sl.push({draw:(cv,sc)=>drawInvite(cv,t,sc),name:'invitacion'});
+  sl.push({draw:(cv,sc)=>drawInvite(cv,t,sc),link:{x:80,y:1250,w:920,h:220},name:'invitacion'});
   return{sec,slides:sl,music:t.music?{id:t.music,start:t.mStart||0}:null,base:fname()}}
 function buildWrapTL(w){const sec=w.sec||8;
   return{sec,slides:w.slides.map((s,i)=>({draw:(cv,sc)=>drawSlide(cv,w,i,sc),audio:null,name:'pagina-'+(i+1)})),
@@ -872,8 +873,10 @@ function buildWrapTL(w){const sec=w.sec||8;
 
 const tlName=(tl,i)=>tl.base+'-'+(i+1)+'-'+tl.slides[i].name+'.jpg';
 async function tlBlob(tl,i){const sl=tl.slides[i];if(sl._blob)return sl._blob;const cv=document.createElement('canvas');await sl.draw(cv,1);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));sl._blob=b;return b}
+const shareText=()=>'Crea tu propio TOP 👉 https://'+appUrl();
+async function copyLink(){const u='https://'+appUrl();try{await navigator.clipboard.writeText(u)}catch(e){const t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();try{document.execCommand('copy')}catch(_){}t.remove()}toast('Enlace copiado ✓')}
 async function shareFiles(files,title){
-  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title,text:shareText()});return}catch(e){if(e&&e.name==='AbortError')return}}
   for(const f of files){download(f,f.name);await new Promise(r=>setTimeout(r,400))}toast('Tu navegador no comparte directo; se descargó el archivo')}
 let prevTok=0;
 async function renderTLPrev(sel,tl){const box=$(sel),tok=++prevTok;box.innerHTML='';
@@ -905,7 +908,7 @@ async function goP(i){
   if(i>=n){PL.done=true;PL.i=n-1;if(PL.m){const m=PL.m;let v=1;const f=setInterval(()=>{v-=.1;if(v<=0){clearInterval(f);m.pause()}else m.volume=v},150)}$('#sRe').style.display='';return}
   PL.i=i;const sec=PL.tl.sec,segs=[...$('#segs').children];
   segs.forEach((s,k)=>{const b=s.firstChild;b.style.transition='none';b.style.width=k<i?'100%':'0%'});
-  const im=$('#simg');im.src=PL.imgs[i];im.classList.remove('zin');void im.offsetWidth;im.classList.add('zin');placeDisc(i);setTimeout(()=>{if(PL.i===i&&!PL.done)tlBlob(PL.tl,i).catch(()=>{})},1200);
+  const im=$('#simg');im.src=PL.imgs[i];im.classList.remove('zin');void im.offsetWidth;im.classList.add('zin');placeDisc(i);placeLink(i);setTimeout(()=>{if(PL.i===i&&!PL.done)tlBlob(PL.tl,i).catch(()=>{})},1200);
   const au=PL.tl.slides[i].audio;
   if(au){const a=new Audio();a.addEventListener('loadedmetadata',()=>{try{a.currentTime=au.start}catch(e){}if(!PL.paused)a.play().catch(()=>{})},{once:true});a.src=await audioSrc(au);PL.a=a;
     a.ontimeupdate=()=>{if(a.currentTime>=au.start+au.len-.05)a.pause()}}
@@ -914,6 +917,9 @@ async function goP(i){
   PL.remain=sec*1000;startTimer(segs[i].firstChild,i)}
 function startTimer(bar,i){PL.t0=performance.now();clearTimeout(PL.fadeT);{const cu=PL.tl.slides[i],nx=PL.tl.slides[i+1];if(nx&&(nx.audio||nx.yt)&&!(cu.audio||cu.yt))PL.fadeT=setTimeout(()=>fadeMusic(PL.m,0,Math.min(2000,PL.remain)),Math.max(0,PL.remain-2000))}requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`width ${PL.remain}ms linear`;bar.style.width='100%'}));
   PL.timer=setTimeout(()=>goP(i+1),PL.remain)}
+async function placeLink(i){const a=$('#slink'),sl=PL.tl.slides[i],im=$('#simg');a.style.display='none';if(!sl.link)return;
+  try{await im.decode().catch(()=>{});if(PL.i!==i)return;const k=im.offsetWidth/1080,u=appUrl();a.href='https://'+u;
+    a.style.left=(im.offsetLeft+sl.link.x*k)+'px';a.style.top=(im.offsetTop+sl.link.y*k)+'px';a.style.width=sl.link.w*k+'px';a.style.height=sl.link.h*k+'px';a.style.display='block'}catch(e){}}
 async function placeDisc(i){const d=$('#sdisc'),sl=PL.tl.slides[i],im=$('#simg');d.style.display='none';if(!sl.disc)return;
   try{if(!sl._dcv)sl._dcv=await sl.disc.get(640);await im.decode().catch(()=>{});if(PL.i!==i)return;
     const k=im.offsetWidth/1080,dm=sl.disc.D*k;d.width=d.height=sl._dcv.width;d.getContext('2d').clearRect(0,0,d.width,d.height);d.getContext('2d').drawImage(sl._dcv,0,0);
@@ -958,7 +964,7 @@ async function makeVideo(tl,fileBase){
     jobs.forEach(j=>{const s=ac.createBufferSource();s.buffer=j.b;s.connect(dest);s.start(t0+j.at,j.off,j.len);srcs.push(s)});
     if(mus){const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=mus.b;s.loop=true;s.connect(gn);gn.connect(dest);let lv=1;gn.gain.setValueAtTime(1,t0);for(let k=0;k<n;k++){const want=tl.slides[k].audio?0:1;if(want===lv)continue;const T=t0+k*sec;if(want<lv){gn.gain.setValueAtTime(lv,T-2);gn.gain.linearRampToValueAtTime(want,T)}else{gn.gain.setValueAtTime(lv,T);gn.gain.linearRampToValueAtTime(want,T+2.5)}lv=want}gn.gain.setValueAtTime(lv,t0+total-1.2);gn.gain.linearRampToValueAtTime(0,t0+total);s.start(t0,mus.off%mus.b.duration);srcs.push(s)}
     rec.start(500);
-    const draw=()=>{const e=Math.max(0,ac.currentTime-t0);const k=Math.min(n-1,Math.floor(e/sec)),loc=e-k*sec;
+    let lastPc=-1;const draw=()=>{const e=Math.max(0,ac.currentTime-t0);const k=Math.min(n-1,Math.floor(e/sec)),loc=e-k*sec;
       g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
       const z=1+.035*(loc/sec),dw=W*z,dh=H*z;
       if(k>0&&loc<.35){g.drawImage(imgs[k-1],-(W*1.035-W)/2,-(H*1.035-H)/2,W*1.035,H*1.035)}
@@ -966,8 +972,8 @@ async function makeVideo(tl,fileBase){
       if(dcv[k]){const d=tl.slides[k].disc,dd=d.D*sc*z,ccx=-(dw-W)/2+d.cx*sc*z,ccy=-(dh-H)/2+d.cy*sc*z;g.save();g.translate(ccx,ccy);g.rotate(loc*Math.PI*2/6);g.drawImage(dcv[k],-dd/2,-dd/2,dd,dd);g.restore()}
       g.globalAlpha=1;
       const bw=(W-40)/n;for(let q=0;q<n;q++){g.fillStyle='rgba(255,255,255,.3)';g.fillRect(20+q*bw+2,18,bw-4,5);g.fillStyle='#fff';g.fillRect(20+q*bw+2,18,(bw-4)*(q<k?1:q===k?loc/sec:0),5)}
-      const pc=Math.min(99,Math.round(e/total*100));$('#vbar').style.width=pc+'%';$('#vpct').textContent=pc+'%';return e};
-    await new Promise(res=>{const iv=setInterval(()=>{if(job.cancel){clearInterval(iv);res();return}const e=draw();if(e>=total){clearInterval(iv);res()}},33)});
+      const pc=Math.min(99,Math.round(e/total*100));if(pc!==lastPc){lastPc=pc;$('#vbar').style.width=pc+'%';$('#vpct').textContent=pc+'%'}return e};
+    await new Promise(res=>{let fin=false,last=0;const once=()=>{if(fin)return false;if(job.cancel){fin=true;res();return false}const e=draw();last=performance.now();if(e>=total){fin=true;res();return false}return true};const raf=()=>{if(once())requestAnimationFrame(raf)};requestAnimationFrame(raf);const iv=setInterval(()=>{if(fin){clearInterval(iv);return}if(performance.now()-last>150)once()},100)});
     srcs.forEach(s=>{try{s.stop()}catch(e){}});
     if(job.cancel){try{rec.stop()}catch(e){}ac.close();return}
     draw();rec.stop();await done;ac.close();
@@ -976,7 +982,7 @@ async function makeVideo(tl,fileBase){
     $('#vtitle').textContent='¡Tu video está listo! 🎉';$('#vprog').style.display='none';
     const v=$('#vplay');v.src=vidUrl;v.style.display='';$('#vacts').style.display='';$('#vclose').textContent='Cerrar';
     const nt=$('#vnote');nt.style.display='';
-    nt.textContent=(ext==='webm'?'Salió en formato WebM. Si Facebook no lo acepta, súbelo desde Instagram/TikTok o conviértelo a MP4. ':'')+(tl.slides.some(x=>x.yt)?'Los puestos con enlace de YouTube salen sin su canción (YouTube no permite incluirla en el video). ':'')+(missing?'Ojo: una canción no se pudo incluir en el audio (se necesita internet al crear el video). ':'')||'';
+    nt.textContent='Un video no tiene enlaces que se puedan tocar. Toca «Copiar enlace» y pégalo en la descripción de tu publicación. '+(ext==='webm'?'Salió en formato WebM. Si Facebook no lo acepta, súbelo desde Instagram/TikTok o conviértelo a MP4. ':'')+(tl.slides.some(x=>x.yt)?'Los puestos con enlace de YouTube salen sin su canción (YouTube no permite incluirla en el video). ':'')+(missing?'Ojo: una canción no se pudo incluir en el audio (se necesita internet al crear el video). ':'')||'';
     if(!nt.textContent)nt.style.display='none';
   }catch(e){try{ac.close()}catch(_){}if(e!=='x'){console.error(e);toast('No se pudo crear el video');if(layers.includes('vid'))history.back()}}
 }
@@ -1011,7 +1017,7 @@ $('#wvideo').onclick=()=>makeVideo(buildWrapTL(curW),'WRAPPED-'+(curW.year||'vid
 $('#tplay').onclick=()=>{if(!cur.items.some(it=>it.name||it.img||hasA(it)))return toast('Agrega al menos un puesto a tu top');playTL(buildTopTL(cur))};
 $('#tvideo').onclick=()=>{if(!cur.items.some(it=>it.name||it.img||hasA(it)))return toast('Agrega al menos un puesto a tu top');makeVideo(buildTopTL(cur),fname())};
 $('#storyClose').onclick=e=>{e.stopPropagation();history.back()};
-$('#story').onclick=e=>{if(e.target.closest('#sctl')||e.target.closest('#ytbox')||e.target.id==='storyClose')return;if(PL.paused)pauseP(false);goP(e.clientX<innerWidth/3?PL.i-1:PL.i+1)};
+$('#story').onclick=e=>{if(e.target.closest('#sctl')||e.target.closest('#ytbox')||e.target.closest('#slink')||e.target.id==='storyClose')return;if(PL.paused)pauseP(false);goP(e.clientX<innerWidth/3?PL.i-1:PL.i+1)};
 $('#sPause').onclick=()=>pauseP(!PL.paused);
 $('#sRe').onclick=()=>{if(PL.tl.music&&PL.m){try{clearInterval(PL.m._f);PL.m.currentTime=PL.tl.music.start;PL.m.volume=0;PL.m.play();fadeMusic(PL.m,1,2500)}catch(e){}}goP(0)};
 $('#sDl').onclick=async()=>{pauseP(true);if(!PL.tl.slides[PL.i]._blob)toast('Preparando imagen…');download(await tlBlob(PL.tl,PL.i),tlName(PL.tl,PL.i));toast('Descargada ✓')};
@@ -1019,7 +1025,7 @@ $('#sSh').onclick=async()=>{pauseP(true);if(!PL.tl.slides[PL.i]._blob)toast('Pre
 $('#sgo').onclick=doSearch;$('#sq').onkeydown=e=>{if(e.key==='Enter')doSearch()};$('#sclose').onclick=()=>history.back();
 $('#vclose').onclick=()=>history.back();
 $('#vdl').onclick=()=>{if(vidFile)download(vidFile,vidFile.name)};
-$('#vsh').onclick=()=>{if(vidFile)shareFiles([vidFile],'Mi video')};
+$('#vcl').onclick=copyLink;$('#vsh').onclick=()=>{if(vidFile)shareFiles([vidFile],'Mi video')};
 const APPLINK=()=>location.href.split('#')[0];
 const okLink=()=>/^https?:/.test(location.protocol)?true:(toast('Primero publica la app para tener un enlace'),false);
 $('#shFb').onclick=()=>{if(okLink())window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(APPLINK()),'_blank')};
